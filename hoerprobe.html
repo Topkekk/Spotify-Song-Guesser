@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hörprobe – Song-Ratespiel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+
+<section id="connect">
+  <h1>Hörprobe</h1>
+  <p>Errate Songs aus deinen eigenen Spotify-Playlists, nur anhand eines kurzen Ausschnitts.</p>
+  <div class="warn" id="fileWarn" hidden>Die Datei wurde direkt geöffnet. Spotify-Login funktioniert nur über <code>http://127.0.0.1</code> oder <code>https://</code>. Starte im Ordner der Datei <code>python3 -m http.server 8080</code> und öffne <code>http://127.0.0.1:8080/hoerprobe.html</code>.</div>
+  <div id="setup">
+  <h2>Einmalige Einrichtung</h2>
+  <ol>
+    <li>Öffne das <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:var(--ac)">Spotify Developer Dashboard</a> und wähle „Create app".</li>
+    <li>Trage als Redirect URI genau diese Adresse ein: <code id="redir"></code></li>
+    <li>Aktiviere bei „APIs used" die Option „Web Playback SDK".</li>
+    <li>Kopiere die Client-ID und füge sie hier ein. Zum Spielen brauchst du Spotify Premium.</li>
+  </ol>
+  <label for="cid">Client-ID</label>
+  <input id="cid" autocomplete="off" spellcheck="false" placeholder="z. B. 3f2a9c…">
+  </div>
+  <div class="row"><button id="login">Mit Spotify verbinden</button></div>
+</section>
+
+<section id="home" hidden>
+  <h2>Wähle deine Playlists</h2>
+  <p id="dev">Player wird verbunden …</p>
+  <div class="pl" id="pls"></div>
+  <p id="hide"></p>
+  <div class="grid3">
+    <div><label for="clip">Ausschnitt</label><select id="clip"><option value="5">5 Sek.</option><option value="10" selected>10 Sek.</option><option value="20">20 Sek.</option></select></div>
+    <div><label for="rounds">Runden</label><select id="rounds"><option>5</option><option selected>10</option><option>15</option></select></div>
+    <div><label for="mode">Raten</label><select id="mode"><option value="type">Eintippen</option><option value="mc">Auswahl</option></select></div>
+  </div>
+  <div class="row"><button id="start" disabled>Spiel starten</button><button class="ghost" id="logout">Trennen</button></div>
+</section>
+
+<section id="play" hidden>
+  <div class="top"><span id="prog"></span><span id="score"></span></div>
+  <div class="stage">
+    <svg viewBox="0 0 240 240" width="240" height="240"><circle cx="120" cy="120" r="114" fill="none" stroke="#33294F" stroke-width="6"/><circle id="ring" cx="120" cy="120" r="114" fill="none" stroke="#1ED760" stroke-width="6" stroke-linecap="round" stroke-dasharray="716.3" stroke-dashoffset="716.3"/></svg>
+    <div class="vinyl" id="vinyl"><i></i></div>
+  </div>
+  <div id="guess">
+    <div id="typeBox">
+      <div class="ac">
+        <input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Titel eintippen und Vorschlag antippen">
+        <ul id="sug" role="listbox" hidden></ul>
+      </div>
+      <div class="row"><button id="send">Raten</button><button class="ghost" id="replay">Nochmal hören</button><button class="ghost" id="skip">Überspringen</button></div>
+    </div>
+    <div id="mcBox" class="opts" hidden></div>
+    <p id="msg"></p>
+  </div>
+  <div id="reveal" hidden>
+    <div class="cover"><img id="cimg" alt=""><div><b id="ctitle"></b><br><span id="cart" style="color:var(--mu)"></span><div class="pts" id="cpts"></div></div></div>
+    <div class="row"><button id="next">Nächster Song</button></div>
+  </div>
+</section>
+
+<section id="end" hidden>
+  <h2>Geschafft!</h2>
+  <div class="big" id="final"></div>
+  <p id="best"></p>
+  <div class="row"><button id="again">Neue Runde</button></div>
+</section>
+
+</main>
+<div id="err" role="alert"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
