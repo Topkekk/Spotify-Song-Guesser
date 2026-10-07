@@ -36,13 +36,17 @@
     <svg viewBox="0 0 240 240" width="240" height="240"><circle cx="120" cy="120" r="114" fill="none" stroke="#33294F" stroke-width="6"/><circle id="ring" cx="120" cy="120" r="114" fill="none" stroke="#1ED760" stroke-width="6" stroke-linecap="round" stroke-dasharray="716.3" stroke-dashoffset="716.3"/></svg>
     <div class="vinyl" id="vinyl"><i></i></div>
   </div>
+  <div class="ctrl">
+    <button class="ghost" id="toggle">Pause</button>
+    <label class="vol">Lautstärke <input type="range" id="vol" min="0" max="100" value="80" aria-label="Lautstärke"></label>
+  </div>
   <div id="guess">
     <div id="typeBox">
       <div class="ac">
         <input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Titel eintippen und Vorschlag antippen">
         <ul id="sug" role="listbox" hidden></ul>
       </div>
-      <div class="row"><button id="send">Raten</button><button class="ghost" id="replay">Nochmal hören</button><button class="ghost" id="skip">Überspringen</button></div>
+      <div class="row"><button id="send">Raten</button><button class="ghost" id="skip">Überspringen</button></div>
     </div>
     <div id="mcBox" class="opts" hidden></div>
     <p id="msg"></p>

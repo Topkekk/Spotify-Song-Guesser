@@ -43,7 +43,7 @@ const rel=u=>u.replace('https://api.spotify.com/v1','');
 function startPlayer(){
   if(player)return;
   window.onSpotifyWebPlaybackSDKReady=()=>{
-    player=new Spotify.Player({name:'Spotify Song Guesser',getOAuthToken:cb=>cb(token),volume:.8});
+    player=new Spotify.Player({name:'Spotify Song Guesser',getOAuthToken:cb=>cb(token),volume:(+$('#vol').value||80)/100});
     player.addListener('ready',e=>{deviceId=e.device_id;$('#dev').textContent='Player bereit. Wähle eine oder mehrere Playlists.'});
     player.addListener('account_error',()=>err('Für die Wiedergabe ist Spotify Premium nötig.'));
     ['authentication_error','initialization_error'].forEach(n=>player.addListener(n,e=>err(e.message)));
@@ -128,7 +128,6 @@ function round(){
   $('#prog').textContent=`Song ${game.i+1} von ${game.order.length}`;$('#score').textContent=game.score+' Punkte';
   $('#reveal').hidden=true;$('#guess').hidden=false;$('#msg').textContent='';$('#ans').value='';$('#sug').hidden=true;
   const mc=game.mode==='mc';$('#typeBox').hidden=mc;$('#mcBox').hidden=!mc;
-  $('#replay').hidden=false;
   if(mc){
     const box=$('#mcBox');box.innerHTML='';
     shuffle([t,...shuffle(pool.filter(x=>x.id!==t.id)).slice(0,3)]).forEach(x=>{
@@ -147,12 +146,33 @@ async function playClip(){
     return err(e.message);
   }
   if(!game.t0)game.t0=Date.now();
+  game.start=Date.now();game.remain=len;game.playing=true;$('#toggle').textContent='Pause';
   const ring=$('#ring');ring.style.transition='none';ring.style.strokeDashoffset='0';ring.getBoundingClientRect();
   ring.style.transition=`stroke-dashoffset ${len}ms linear`;ring.style.strokeDashoffset='716.3';
   $('#vinyl').classList.add('spin');
   game.tm=setTimeout(stop,len);
 }
-function stop(){clearTimeout(game.tm);if(player)player.pause().catch(()=>{});$('#vinyl').classList.remove('spin')}
+function freezeRing(){const r=$('#ring'),cur=getComputedStyle(r).strokeDashoffset;r.style.transition='none';r.style.strokeDashoffset=cur}
+function stop(){
+  clearTimeout(game.tm);if(player)player.pause().catch(()=>{});
+  freezeRing();$('#vinyl').classList.remove('spin');
+  game.playing=false;game.remain=0;$('#toggle').textContent='Nochmal hören';
+}
+async function toggle(){
+  if(game.playing){
+    clearTimeout(game.tm);
+    game.remain=Math.max(0,game.remain-(Date.now()-game.start));
+    player.pause().catch(()=>{});
+    freezeRing();$('#vinyl').classList.remove('spin');
+    game.playing=false;$('#toggle').textContent='Weiter';
+  }else if(game.remain>0){
+    try{await player.resume()}catch(e){return err(e.message)}
+    game.start=Date.now();game.playing=true;$('#toggle').textContent='Pause';
+    const ring=$('#ring');ring.style.transition=`stroke-dashoffset ${game.remain}ms linear`;ring.style.strokeDashoffset='716.3';
+    $('#vinyl').classList.add('spin');
+    game.tm=setTimeout(stop,game.remain);
+  }else playClip();
+}
 function submit(){
   $('#sug').hidden=true;
   const v=$('#ans').value.trim();if(!v)return;
@@ -206,7 +226,8 @@ $('#send').onclick=submit;
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
 $('#ans').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
-$('#replay').onclick=playClip;
+$('#toggle').onclick=toggle;
+$('#vol').oninput=e=>{LS.set('vol',e.target.value);if(player)player.setVolume(e.target.value/100)};
 $('#skip').onclick=()=>answer(false);
 $('#next').onclick=next;
 $('#again').onclick=home;
@@ -214,6 +235,7 @@ $('#logout').onclick=()=>{LS.del('ref');LS.del('ver');location.href=REDIRECT};
 
 (async function init(){
     if(location.protocol==='file:')err('Bitte die Seite über http://127.0.0.1 oder https:// öffnen, nicht direkt als Datei.');
+  $('#vol').value=LS.get('vol')||80;
   const code=new URLSearchParams(location.search).get('code');
   try{
     if(code){
