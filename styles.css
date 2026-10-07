@@ -20,7 +20,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pl img,.pl .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--sf2);display:block;margin-bottom:8px}
 .pl b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl small{color:var(--mu)}
-.top{display:flex;justify-content:space-between;color:var(--mu);font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mu);font-weight:600}
+.top .ghost{margin-left:auto;padding:8px 14px;font-size:.9rem}
 .stage{position:relative;width:240px;height:240px;margin:22px auto}
 .stage svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .vinyl{position:absolute;inset:16px;border-radius:50%;background:repeating-radial-gradient(circle,#0E0A1C 0 3px,#1C1533 3px 6px);display:grid;place-items:center;box-shadow:0 10px 30px #0008}

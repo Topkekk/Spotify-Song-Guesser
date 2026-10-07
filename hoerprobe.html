@@ -27,11 +27,11 @@
     <div><label for="rounds">Runden</label><select id="rounds"><option>5</option><option selected>10</option><option>15</option></select></div>
     <div><label for="mode">Raten</label><select id="mode"><option value="type">Eintippen</option><option value="mc">Auswahl</option></select></div>
   </div>
-  <div class="row"><button id="start" disabled>Spiel starten</button><button class="ghost" id="logout">Trennen</button></div>
+  <div class="row"><button id="start" disabled>Spiel starten</button><button class="ghost" id="logout">Abmelden</button></div>
 </section>
 
 <section id="play" hidden>
-  <div class="top"><span id="prog"></span><span id="score"></span></div>
+  <div class="top"><span id="prog"></span><span id="score"></span><button class="ghost" id="logoutPlay">Abmelden</button></div>
   <div class="stage">
     <svg viewBox="0 0 240 240" width="240" height="240"><circle cx="120" cy="120" r="114" fill="none" stroke="#33294F" stroke-width="6"/><circle id="ring" cx="120" cy="120" r="114" fill="none" stroke="#1ED760" stroke-width="6" stroke-linecap="round" stroke-dasharray="716.3" stroke-dashoffset="716.3"/></svg>
     <div class="vinyl" id="vinyl"><i></i></div>
@@ -61,7 +61,7 @@
   <h2>Geschafft!</h2>
   <div class="big" id="final"></div>
   <p id="best"></p>
-  <div class="row"><button id="again">Neue Runde</button></div>
+  <div class="row"><button id="again">Neue Runde</button><button class="ghost" id="logoutEnd">Abmelden</button></div>
 </section>
 
 </main>

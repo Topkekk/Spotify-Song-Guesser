@@ -207,6 +207,25 @@ function next(){
   LS.set('best',best);show('end');
 }
 
+function logout(){
+  clearTimeout(tokenReq.t);
+  clearTimeout(game.tm);
+  if(player){
+    player.pause().catch(()=>{});
+    player.disconnect();
+  }
+  token=null;
+  hasLib=false;
+  player=null;
+  deviceId=null;
+  pool=[];
+  sel.clear();
+  game={};
+  LS.del('ref');
+  LS.del('ver');
+  location.replace(REDIRECT);
+}
+
 function suggest(){
   const q=norm($('#ans').value),box=$('#sug');
   box.innerHTML='';
@@ -231,7 +250,9 @@ $('#vol').oninput=e=>{LS.set('vol',e.target.value);if(player)player.setVolume(e.
 $('#skip').onclick=()=>answer(false);
 $('#next').onclick=next;
 $('#again').onclick=home;
-$('#logout').onclick=()=>{LS.del('ref');LS.del('ver');location.href=REDIRECT};
+$('#logout').onclick=logout;
+$('#logoutPlay').onclick=logout;
+$('#logoutEnd').onclick=logout;
 
 (async function init(){
     if(location.protocol==='file:')err('Bitte die Seite über http://127.0.0.1 oder https:// öffnen, nicht direkt als Datei.');
