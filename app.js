@@ -1,4 +1,4 @@
-// Hier die Client-ID aus dem Spotify Developer Dashboard eintragen (zwischen die Anführungszeichen).
+// Client-ID der App aus dem Spotify Developer Dashboard (kein Geheimnis, nicht das Client Secret).
 const CLIENT_ID='35c6431b5c904c9aa57aa1507cd906c8';
 
 const $=s=>document.querySelector(s);
@@ -17,16 +17,14 @@ const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'
 
 /* ---------- Login (PKCE) ---------- */
 async function login(){
-  const id=CLIENT_ID||$('#cid').value.trim();
-  if(!id)return err('Bitte zuerst die Client-ID eintragen.');
+  const id=CLIENT_ID;
   if(!crypto.subtle)return err('Login braucht http://127.0.0.1 oder https://.');
-  LS.set('cid',id);
   const v=b64(crypto.getRandomValues(new Uint8Array(48)));LS.set('ver',v);
   const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:REDIRECT,scope:SCOPES,code_challenge_method:'S256',code_challenge:ch});
 }
 async function tokenReq(p){
-  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CLIENT_ID||LS.get('cid'),...p})});
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CLIENT_ID,...p})});
   const j=await r.json();
   if(!r.ok)throw new Error(j.error_description||'Login fehlgeschlagen');
   token=j.access_token;hasLib=(j.scope||'').includes('user-library-read');if(j.refresh_token)LS.set('ref',j.refresh_token);
@@ -45,7 +43,7 @@ const rel=u=>u.replace('https://api.spotify.com/v1','');
 function startPlayer(){
   if(player)return;
   window.onSpotifyWebPlaybackSDKReady=()=>{
-    player=new Spotify.Player({name:'Hörprobe',getOAuthToken:cb=>cb(token),volume:.8});
+    player=new Spotify.Player({name:'Spotify Song Guesser',getOAuthToken:cb=>cb(token),volume:.8});
     player.addListener('ready',e=>{deviceId=e.device_id;$('#dev').textContent='Player bereit. Wähle eine oder mehrere Playlists.'});
     player.addListener('account_error',()=>err('Für die Wiedergabe ist Spotify Premium nötig.'));
     ['authentication_error','initialization_error'].forEach(n=>player.addListener(n,e=>err(e.message)));
@@ -215,14 +213,13 @@ $('#again').onclick=home;
 $('#logout').onclick=()=>{LS.del('ref');LS.del('ver');location.href=REDIRECT};
 
 (async function init(){
-  $('#redir').textContent=REDIRECT;$('#cid').value=LS.get('cid')||'';$('#setup').hidden=!!CLIENT_ID;
-  $('#fileWarn').hidden=location.protocol!=='file:';
+    if(location.protocol==='file:')err('Bitte die Seite über http://127.0.0.1 oder https:// öffnen, nicht direkt als Datei.');
   const code=new URLSearchParams(location.search).get('code');
   try{
     if(code){
       await tokenReq({grant_type:'authorization_code',code,redirect_uri:REDIRECT,code_verifier:LS.get('ver')});
       history.replaceState({},'',REDIRECT);
-    }else if(LS.get('ref')&&(CLIENT_ID||LS.get('cid'))){
+    }else if(LS.get('ref')&&CLIENT_ID){
       await tokenReq({grant_type:'refresh_token',refresh_token:LS.get('ref')});
     }
   }catch(e){err(e.message)}
