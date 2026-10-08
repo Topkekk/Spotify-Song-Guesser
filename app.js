@@ -182,7 +182,7 @@ function freezeRing(){const r=$('#ring'),cur=getComputedStyle(r).strokeDashoffse
 function updateStoppedState(){
   clearTimeout(game.tm);
   freezeRing();$('#vinyl').classList.remove('spin');
-  game.playing=false;game.remain=0;$('#toggle').textContent='Nochmal hören';
+  game.playing=false;game.remain=0;$('#toggle').textContent='Neu abspielen';
 }
 // Veraltete Wiedergabeoperationen werden durch die Generation ungültig.
 function queuePlayback(operation){
@@ -210,32 +210,9 @@ async function playRevealTrack(t){
 function stop(){
   stopPlayback();
 }
-async function replayClip(event){
-  event?.preventDefault();
-  if(!game.t||!deviceId)return err('Der Player ist noch nicht bereit.');
-  const button=$('#replay');
-  button.disabled=true;
-  try{
-    // Der Ausschnitt wird erneut ab seiner gespeicherten Position gestartet,
-    // ohne den bereits laufenden Punkte-Timer zurückzusetzen.
-    await playClip();
-  }finally{
-    button.disabled=false;
-  }
-}
-async function toggle(){
+function toggle(){
   if(game.playing){
-    clearTimeout(game.tm);
-    game.remain=Math.max(0,game.remain-(Date.now()-game.start));
-    player.pause().catch(()=>{});
-    freezeRing();$('#vinyl').classList.remove('spin');
-    game.playing=false;$('#toggle').textContent='Weiter';
-  }else if(game.remain>0){
-    try{await player.resume()}catch(e){return err(e.message)}
-    game.start=Date.now();game.playing=true;$('#toggle').textContent='Pause';
-    const ring=$('#ring');ring.style.transition=`stroke-dashoffset ${game.remain}ms linear`;ring.style.strokeDashoffset='716.3';
-    $('#vinyl').classList.add('spin');
-    game.tm=setTimeout(stop,game.remain);
+    stopPlayback();
   }else playClip();
 }
 function submit(){
@@ -337,7 +314,6 @@ $('#send').onclick=submit;
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
 $('#toggle').onclick=toggle;
-$('#replay').addEventListener('click',replayClip);
 function setVolume(value){
   LS.set('vol',value);
   $('#vol').value=value;

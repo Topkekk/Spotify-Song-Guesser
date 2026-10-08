@@ -19,7 +19,7 @@ The faster a correct answer is submitted, the more points are awarded. After eac
   - **Multiple choice** with four answer options
 - Random selection of songs and random excerpt start positions
 - Up to three attempts in typing mode
-- Pause, resume, and replay controls for the excerpt
+- Pause and replay controls for the excerpt
 - Time-based scoring with a multiplier for shorter excerpts
 - Minimum score of 100 points for a correct answer
 - High-score storage in the browser
