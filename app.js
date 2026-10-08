@@ -8,7 +8,7 @@ const SCOPES='streaming user-read-email user-read-private playlist-read-private 
 const MULT={5:1.5,10:1.2,20:1};
 const MIN_POINTS=100;
 let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={};
-let suggestionActive=false,ignoreActionClickUntil=0;
+let ignoreActionClickUntil=0;
 
 const show=id=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
 const err=m=>{const e=$('#err');e.textContent=m;e.style.display='block';clearTimeout(err.t);err.t=setTimeout(()=>e.style.display='none',6000)};
@@ -263,11 +263,9 @@ function suggest(){
     const li=document.createElement('li');li.textContent=label(t);li.setAttribute('role','option');
     li.onpointerdown=e=>{
       e.stopPropagation();
-      suggestionActive=true;
       ignoreActionClickUntil=Date.now()+500;
     };
-    li.onpointerup=e=>{e.stopPropagation();suggestionActive=false};
-    li.onclick=e=>{e.stopPropagation();suggestionActive=false;$('#ans').value=label(t);box.hidden=true};
+    li.onclick=e=>{e.stopPropagation();$('#ans').value=label(t);box.hidden=true};
     box.appendChild(li);
   });
   box.hidden=!hits.length;
@@ -279,8 +277,6 @@ $('#start').onclick=start;
 $('#send').onclick=()=>{if(Date.now()<ignoreActionClickUntil)return;submit()};
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
-$('#sug').onpointerdown=e=>{e.stopPropagation();suggestionActive=true};
-$('#sug').onpointerup=e=>{e.stopPropagation();suggestionActive=false};
 document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('.ac'))$('#sug').hidden=true;
 },true);
