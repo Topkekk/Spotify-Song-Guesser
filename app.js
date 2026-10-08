@@ -206,9 +206,18 @@ async function playRevealTrack(t){
 function stop(){
   stopPlayback();
 }
-function replayClip(){
-  if(!game.t)return;
-  playClip();
+async function replayClip(event){
+  event?.preventDefault();
+  if(!game.t||!deviceId)return err('Der Player ist noch nicht bereit.');
+  const button=$('#replay');
+  button.disabled=true;
+  try{
+    // Der Ausschnitt wird erneut ab seiner gespeicherten Position gestartet,
+    // ohne den bereits laufenden Punkte-Timer zurückzusetzen.
+    await playClip();
+  }finally{
+    button.disabled=false;
+  }
 }
 async function toggle(){
   if(game.playing){
@@ -243,7 +252,7 @@ function answer(ok,submittedAnswer='Übersprungen'){
   const pts=ok?Math.max(MIN_POINTS,Math.round(basePoints*MULT[game.clip])):0;
   game.score+=pts;
   const t=game.t;
-  game.results.push({title:t.name,artist:t.artists.map(a=>a.name).join(', '),answer:submittedAnswer,ok,uri:t.uri});
+  game.results.push({title:t.name,artist:t.artists.map(a=>a.name).join(', '),answer:submittedAnswer,ok});
   $('#guess').hidden=true;$('#reveal').hidden=false;
   $('#cimg').src=(t.album.images[0]||{}).url||'';
   $('#ctitle').textContent=t.name;$('#cart').textContent=t.artists.map(a=>a.name).join(', ');
@@ -269,32 +278,18 @@ async function next(){
   game.results.forEach(result=>{
     const item=document.createElement('li');
     item.className=result.ok?'result ok':'result bad';
-    const info=document.createElement('div');
-    info.className='result-info';
     const title=document.createElement('strong');
     title.textContent=result.title;
     const artist=document.createElement('span');
     artist.textContent=result.artist;
     const answer=document.createElement('span');
     answer.textContent=`Deine Antwort: ${result.answer}`;
-    info.append(title,artist,answer);
-    const actions=document.createElement('div');
-    actions.className='result-actions';
     const status=document.createElement('b');
     status.textContent=result.ok?'Richtig':'Falsch';
-    const play=document.createElement('button');
-    play.className='ghost result-play';
-    play.type='button';
-    play.textContent='▶ Abspielen';
-    play.onclick=()=>playResult(result.uri);
-    actions.append(status,play);
-    item.append(info,actions);
+    item.append(title,artist,answer,status);
     results.appendChild(item);
   });
   LS.set('best',best);show('end');
-}
-async function playResult(uri){
-  try{await stopPlayback();await playTrack(uri)}catch(e){err(e.message)}
 }
 
 function logout(){
@@ -337,15 +332,13 @@ $('#send').onclick=submit;
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
 $('#toggle').onclick=toggle;
-$('#replay').onclick=replayClip;
+$('#replay').addEventListener('click',replayClip);
 function setVolume(value){
   LS.set('vol',value);
   $('#vol').value=value;
-  $('#endVol').value=value;
   if(player)player.setVolume(value/100);
 }
 $('#vol').oninput=e=>setVolume(e.target.value);
-$('#endVol').oninput=e=>setVolume(e.target.value);
 $('#skip').onclick=()=>answer(false,'Übersprungen');
 $('#next').onclick=next;
 $('#again').onclick=async()=>{
