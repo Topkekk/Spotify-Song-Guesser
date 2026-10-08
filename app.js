@@ -6,6 +6,7 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const REDIRECT=location.origin+location.pathname;
 const SCOPES='streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-library-read user-modify-playback-state user-read-playback-state';
 const MULT={5:1.5,10:1.2,20:1};
+const MIN_POINTS=100;
 let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={};
 
 const show=id=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
@@ -114,7 +115,7 @@ async function start(){
     pool=[...new Map(all.map(t=>[t.id,t])).values()];
     if(pool.length<4)throw new Error('Die Auswahl braucht mindestens 4 Songs.');
     const rounds=Math.min(+$('#rounds').value,pool.length);
-    game={order:shuffle(pool).slice(0,rounds),i:0,score:0,clip:+$('#clip').value,mode:$('#mode').value,bad:new Set(),retry:0};
+    game={order:shuffle(pool).slice(0,rounds),i:0,score:0,clip:+$('#clip').value,mode:$('#mode').value,bad:new Set(),retry:0,results:[]};
     round();
   }catch(e){err(e.message)}
   btn.disabled=false;btn.textContent='Spiel starten';
@@ -131,7 +132,7 @@ function round(){
   if(mc){
     const box=$('#mcBox');box.innerHTML='';
     shuffle([t,...shuffle(pool.filter(x=>x.id!==t.id)).slice(0,3)]).forEach(x=>{
-      const b=document.createElement('button');b.textContent=label(x);b.onclick=()=>answer(x.id===t.id);box.appendChild(b)});
+      const b=document.createElement('button');b.textContent=label(x);b.onclick=()=>answer(x.id===t.id,label(x));box.appendChild(b)});
   }else $('#ans').focus();
   playClip();
 }
@@ -158,6 +159,11 @@ function stop(){
   freezeRing();$('#vinyl').classList.remove('spin');
   game.playing=false;game.remain=0;$('#toggle').textContent='Nochmal hören';
 }
+async function playRevealTrack(t){
+  try{
+    await api('/me/player/play?device_id='+deviceId,{method:'PUT',body:JSON.stringify({uris:[t.uri],position_ms:0})});
+  }catch(e){err(e.message)}
+}
 async function toggle(){
   if(game.playing){
     clearTimeout(game.tm);
@@ -178,18 +184,20 @@ function submit(){
   const v=$('#ans').value.trim();if(!v)return;
   const t=game.t,hit=pool.find(x=>label(x)===v);
   const ok=hit?hit.id===t.id:norm(v)===norm(t.name);
-  if(ok)return answer(true);
+  if(ok)return answer(true,v);
   game.tries++;
-  if(game.tries>=3)return answer(false);
+  if(game.tries>=3)return answer(false,v);
   $('#msg').textContent=`Leider falsch. Noch ${3-game.tries} ${3-game.tries===1?'Versuch':'Versuche'}.`;
   $('#ans').select();
 }
-function answer(ok){
+function answer(ok,submittedAnswer='Übersprungen'){
   stop();
   const secs=(Date.now()-game.t0)/1000;
-  const pts=ok?Math.round(Math.max(100,1000*(1-secs/30))*MULT[game.clip]):0;
+  const basePoints=Math.max(0,Math.round(1000*(1-secs/30)));
+  const pts=ok?Math.max(MIN_POINTS,Math.round(basePoints*MULT[game.clip])):0;
   game.score+=pts;
   const t=game.t;
+  game.results.push({title:t.name,artist:t.artists.map(a=>a.name).join(', '),answer:submittedAnswer,ok});
   $('#guess').hidden=true;$('#reveal').hidden=false;
   $('#cimg').src=(t.album.images[0]||{}).url||'';
   $('#ctitle').textContent=t.name;$('#cart').textContent=t.artists.map(a=>a.name).join(', ');
@@ -197,13 +205,33 @@ function answer(ok){
   $('#cpts').style.color=ok?'var(--ac)':'var(--bad)';
   $('#score').textContent=game.score+' Punkte';
   $('#next').textContent=game.i+1>=game.order.length?'Ergebnis ansehen':'Nächster Song';
+  playRevealTrack(t);
 }
 function next(){
+  if(player)player.pause().catch(()=>{});
   game.i++;game.retry=0;
   if(game.i<game.order.length)return round();
   const best=Math.max(game.score,+LS.get('best')||0);
   $('#final').textContent=game.score;
+  const correct=game.results.filter(r=>r.ok).length;
+  $('#correct').textContent=`${correct} von ${game.results.length} Songs richtig erraten`;
   $('#best').textContent=game.score>=best&&game.score>0?'Neuer Highscore!':`Dein Highscore: ${best}`;
+  const results=$('#results');
+  results.innerHTML='';
+  game.results.forEach(result=>{
+    const item=document.createElement('li');
+    item.className=result.ok?'result ok':'result bad';
+    const title=document.createElement('strong');
+    title.textContent=result.title;
+    const artist=document.createElement('span');
+    artist.textContent=result.artist;
+    const answer=document.createElement('span');
+    answer.textContent=`Deine Antwort: ${result.answer}`;
+    const status=document.createElement('b');
+    status.textContent=result.ok?'Richtig':'Falsch';
+    item.append(title,artist,answer,status);
+    results.appendChild(item);
+  });
   LS.set('best',best);show('end');
 }
 
@@ -247,7 +275,7 @@ $('#ans').oninput=suggest;
 $('#ans').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
 $('#toggle').onclick=toggle;
 $('#vol').oninput=e=>{LS.set('vol',e.target.value);if(player)player.setVolume(e.target.value/100)};
-$('#skip').onclick=()=>answer(false);
+$('#skip').onclick=()=>answer(false,'Übersprungen');
 $('#next').onclick=next;
 $('#again').onclick=home;
 $('#logout').onclick=logout;
