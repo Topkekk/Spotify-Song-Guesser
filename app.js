@@ -7,7 +7,7 @@ const REDIRECT=location.origin+location.pathname;
 const SCOPES='streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-library-read user-modify-playback-state user-read-playback-state';
 const MULT={5:1.5,10:1.2,20:1};
 const MIN_POINTS=100;
-let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={};
+let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={},playbackQueue=Promise.resolve(),playbackGeneration=0;
 function setSuggestionsVisible(visible){
   const box=$('#sug');
   box.hidden=!visible;
@@ -62,6 +62,7 @@ function startPlayer(){
 /* ---------- Playlists ---------- */
 async function home(){
   show('home');startPlayer();
+  sel.clear();
   try{
     const me=await api('/me');
     let url='/me/playlists?limit=50',list=[];
@@ -145,7 +146,10 @@ function round(){
 async function playClip(){
   clearTimeout(game.tm);
   const len=game.clip*1000,t=game.t;
-  try{await api('/me/player/play?device_id='+deviceId,{method:'PUT',body:JSON.stringify({uris:[t.uri],position_ms:game.pos})})}
+  try{
+    await stopPlayback();
+    await playTrack(t.uri,game.pos);
+  }
   catch(e){
     game.bad.add(t.id);
     const spare=shuffle(pool).find(x=>!game.order.includes(x)&&!game.bad.has(x.id));
@@ -160,15 +164,35 @@ async function playClip(){
   game.tm=setTimeout(stop,len);
 }
 function freezeRing(){const r=$('#ring'),cur=getComputedStyle(r).strokeDashoffset;r.style.transition='none';r.style.strokeDashoffset=cur}
-function stop(){
+function updateStoppedState(){
   clearTimeout(game.tm);if(player)player.pause().catch(()=>{});
   freezeRing();$('#vinyl').classList.remove('spin');
   game.playing=false;game.remain=0;$('#toggle').textContent='Nochmal hören';
 }
+function queuePlayback(operation){
+  const next=playbackQueue.then(operation);
+  playbackQueue=next.catch(()=>{});
+  return next;
+}
+function stopPlayback(){
+  playbackGeneration++;
+  updateStoppedState();
+  return queuePlayback(()=>api('/me/player/pause?device_id='+deviceId,{method:'PUT'}).catch(e=>{
+    if(e.message!=='Player command failed: Restriction violated')err(e.message);
+  }));
+}
+function playTrack(uri,position_ms=0){
+  const generation=playbackGeneration;
+  return queuePlayback(async()=>{
+    if(generation!==playbackGeneration)return;
+    await api('/me/player/play?device_id='+deviceId,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms})});
+  });
+}
 async function playRevealTrack(t){
-  try{
-    await api('/me/player/play?device_id='+deviceId,{method:'PUT',body:JSON.stringify({uris:[t.uri],position_ms:0})});
-  }catch(e){err(e.message)}
+  try{await playTrack(t.uri)}catch(e){err(e.message)}
+}
+function stop(){
+  stopPlayback();
 }
 async function toggle(){
   if(game.playing){
@@ -203,7 +227,7 @@ function answer(ok,submittedAnswer='Übersprungen'){
   const pts=ok?Math.max(MIN_POINTS,Math.round(basePoints*MULT[game.clip])):0;
   game.score+=pts;
   const t=game.t;
-  game.results.push({title:t.name,artist:t.artists.map(a=>a.name).join(', '),answer:submittedAnswer,ok});
+  game.results.push({title:t.name,artist:t.artists.map(a=>a.name).join(', '),answer:submittedAnswer,ok,uri:t.uri});
   $('#guess').hidden=true;$('#reveal').hidden=false;
   $('#cimg').src=(t.album.images[0]||{}).url||'';
   $('#ctitle').textContent=t.name;$('#cart').textContent=t.artists.map(a=>a.name).join(', ');
@@ -213,8 +237,8 @@ function answer(ok,submittedAnswer='Übersprungen'){
   $('#next').textContent=game.i+1>=game.order.length?'Ergebnis ansehen':'Nächster Song';
   playRevealTrack(t);
 }
-function next(){
-  if(player)player.pause().catch(()=>{});
+async function next(){
+  await stopPlayback();
   game.i++;game.retry=0;
   if(game.i<game.order.length)return round();
   const best=Math.max(game.score,+LS.get('best')||0);
@@ -235,17 +259,25 @@ function next(){
     answer.textContent=`Deine Antwort: ${result.answer}`;
     const status=document.createElement('b');
     status.textContent=result.ok?'Richtig':'Falsch';
-    item.append(title,artist,answer,status);
+    const play=document.createElement('button');
+    play.className='ghost result-play';
+    play.type='button';
+    play.textContent='▶ Abspielen';
+    play.onclick=()=>playResult(result.uri);
+    item.append(title,artist,answer,status,play);
     results.appendChild(item);
   });
   LS.set('best',best);show('end');
+}
+async function playResult(uri){
+  try{await stopPlayback();await playTrack(uri)}catch(e){err(e.message)}
 }
 
 function logout(){
   clearTimeout(tokenReq.t);
   clearTimeout(game.tm);
   if(player){
-    player.pause().catch(()=>{});
+    stopPlayback();
     player.disconnect();
   }
   token=null;
@@ -281,17 +313,24 @@ $('#send').onclick=submit;
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
 $('#toggle').onclick=toggle;
-$('#vol').oninput=e=>{LS.set('vol',e.target.value);if(player)player.setVolume(e.target.value/100)};
+function setVolume(value){
+  LS.set('vol',value);
+  $('#vol').value=value;
+  $('#endVol').value=value;
+  if(player)player.setVolume(value/100);
+}
+$('#vol').oninput=e=>setVolume(e.target.value);
+$('#endVol').oninput=e=>setVolume(e.target.value);
 $('#skip').onclick=()=>answer(false,'Übersprungen');
 $('#next').onclick=next;
-$('#again').onclick=home;
+$('#again').onclick=async()=>{await stopPlayback();home()};
 $('#logout').onclick=logout;
 $('#logoutPlay').onclick=logout;
 $('#logoutEnd').onclick=logout;
 
 (async function init(){
     if(location.protocol==='file:')err('Bitte die Seite über http://127.0.0.1 oder https:// öffnen, nicht direkt als Datei.');
-  $('#vol').value=LS.get('vol')||80;
+  setVolume(LS.get('vol')||80);
   const code=new URLSearchParams(location.search).get('code');
   try{
     if(code){

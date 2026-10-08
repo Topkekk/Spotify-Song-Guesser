@@ -28,6 +28,8 @@ The faster a correct answer is submitted, the more points are awarded. After eac
   - submitted answer
   - identified song and artist
   - total number of correctly guessed songs
+  - playback button for each identified song
+  - shared volume control for result playback
 - Responsive interface for desktop and mobile devices
 - Error messages for unavailable players, invalid sign-ins, or unreadable playlists
 
