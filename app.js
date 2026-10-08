@@ -260,9 +260,9 @@ function suggest(){
   const hits=q?pool.filter(t=>norm(label(t)).includes(q)).slice(0,6):[];
   hits.forEach(t=>{
     const li=document.createElement('li');li.textContent=label(t);li.setAttribute('role','option');
-    li.onpointerdown=e=>{e.preventDefault();e.stopPropagation();$('#ans').value=label(t);box.hidden=true};
+    li.onpointerdown=e=>{e.preventDefault();e.stopPropagation();$('#ans').value=label(t)};
     li.onpointerup=e=>e.stopPropagation();
-    li.onclick=e=>e.stopPropagation();
+    li.onclick=e=>{e.stopPropagation();box.hidden=true};
     box.appendChild(li);
   });
   box.hidden=!hits.length;
