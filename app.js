@@ -16,6 +16,12 @@ function setSuggestionsVisible(visible){
   $('#send').disabled=visible;
   $('#skip').disabled=visible;
 }
+// Entfernt die Playlist-Auswahl sowohl aus dem Zustand als auch aus der Ansicht.
+function clearPlaylistSelection(){
+  sel.clear();
+  document.querySelectorAll('#pls button').forEach(button=>button.setAttribute('aria-pressed','false'));
+  $('#start').disabled=true;
+}
 
 const show=id=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
 const err=m=>{const e=$('#err');e.textContent=m;e.style.display='block';clearTimeout(err.t);err.t=setTimeout(()=>e.style.display='none',6000)};
@@ -64,7 +70,7 @@ function startPlayer(){
 /* ---------- Playlists ---------- */
 async function home(){
   show('home');startPlayer();
-  sel.clear();
+  clearPlaylistSelection();
   try{
     const me=await api('/me');
     let url='/me/playlists?limit=50',list=[];
@@ -200,6 +206,10 @@ async function playRevealTrack(t){
 function stop(){
   stopPlayback();
 }
+function replayClip(){
+  if(!game.t)return;
+  playClip();
+}
 async function toggle(){
   if(game.playing){
     clearTimeout(game.tm);
@@ -327,6 +337,7 @@ $('#send').onclick=submit;
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
 $('#toggle').onclick=toggle;
+$('#replay').onclick=replayClip;
 function setVolume(value){
   LS.set('vol',value);
   $('#vol').value=value;
@@ -337,7 +348,11 @@ $('#vol').oninput=e=>setVolume(e.target.value);
 $('#endVol').oninput=e=>setVolume(e.target.value);
 $('#skip').onclick=()=>answer(false,'Übersprungen');
 $('#next').onclick=next;
-$('#again').onclick=async()=>{await stopPlayback();home()};
+$('#again').onclick=async()=>{
+  await stopPlayback();
+  clearPlaylistSelection();
+  home();
+};
 $('#logout').onclick=logout;
 $('#logoutPlay').onclick=logout;
 $('#logoutEnd').onclick=logout;
