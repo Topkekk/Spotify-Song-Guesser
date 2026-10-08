@@ -8,7 +8,6 @@ const SCOPES='streaming user-read-email user-read-private playlist-read-private 
 const MULT={5:1.5,10:1.2,20:1};
 const MIN_POINTS=100;
 let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={};
-let ignoreActionClickUntil=0;
 function setSuggestionsVisible(visible){
   const box=$('#sug');
   box.hidden=!visible;
@@ -267,14 +266,8 @@ function suggest(){
   const hits=q?pool.filter(t=>norm(label(t)).includes(q)).slice(0,6):[];
   hits.forEach(t=>{
     const li=document.createElement('li');li.textContent=label(t);li.setAttribute('role','option');
-    li.onpointerdown=e=>{
-      e.stopPropagation();
-      ignoreActionClickUntil=Date.now()+1500;
-    };
-    li.ontouchstart=e=>{
-      e.stopPropagation();
-      ignoreActionClickUntil=Date.now()+1500;
-    };
+    li.onpointerdown=e=>e.stopPropagation();
+    li.ontouchstart=e=>e.stopPropagation();
     li.onclick=e=>{e.stopPropagation();$('#ans').value=label(t);setSuggestionsVisible(false)};
     box.appendChild(li);
   });
@@ -284,23 +277,12 @@ function suggest(){
 /* ---------- Start ---------- */
 $('#login').onclick=login;
 $('#start').onclick=start;
-$('#send').onclick=e=>{if(Date.now()<ignoreActionClickUntil){e.preventDefault();e.stopPropagation();return}submit()};
+$('#send').onclick=submit;
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
-$('#sug').onpointerdown=e=>{
- e.stopPropagation();
- ignoreActionClickUntil=Date.now()+1500;
-};
-$('#sug').ontouchstart=e=>{
- e.stopPropagation();
- ignoreActionClickUntil=Date.now()+1500;
-};
 $('#toggle').onclick=toggle;
 $('#vol').oninput=e=>{LS.set('vol',e.target.value);if(player)player.setVolume(e.target.value/100)};
-$('#skip').onclick=e=>{
-  if(Date.now()<ignoreActionClickUntil){e.preventDefault();e.stopPropagation();return}
-  answer(false,'Übersprungen');
-};
+$('#skip').onclick=()=>answer(false,'Übersprungen');
 $('#next').onclick=next;
 $('#again').onclick=home;
 $('#logout').onclick=logout;
