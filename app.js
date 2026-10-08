@@ -140,9 +140,13 @@ function round(){
   const t=game.t=game.order[game.i];
   const len=game.clip*1000;
   game.pos=Math.floor(t.duration_ms*.15+Math.random()*Math.max(0,t.duration_ms*.55-len));
+  // Die Zeitleiste endet am tatsächlichen Songende, falls der Song kürzer
+  // als der gewählte Ausschnitt ist.
+  game.playLength=Math.max(1,Math.min(len,t.duration_ms-game.pos));
   game.t0=0;game.tries=0;
   show('play');
   $('#prog').textContent=`Song ${game.i+1} von ${game.order.length}`;$('#score').textContent=game.score+' Punkte';
+  $('#transport').hidden=false;
   $('#reveal').hidden=true;$('#guess').hidden=false;$('#msg').textContent='';$('#ans').value='';setSuggestionsVisible(false);
   const mc=game.mode==='mc';$('#typeBox').hidden=mc;$('#mcBox').hidden=!mc;
   if(mc){
@@ -154,7 +158,7 @@ function round(){
 }
 async function playClip(){
   clearTimeout(game.tm);
-  const len=game.clip*1000,t=game.t;
+  const len=game.playLength||game.clip*1000,t=game.t;
   try{
     await stopPlayback();
     await playTrack(t.uri,game.pos);
@@ -176,7 +180,7 @@ function freezeRing(){const r=$('#ring'),cur=getComputedStyle(r).strokeDashoffse
 // Aktualisiert nur die Oberfläche sofort; der echte Spotify-Pause-Befehl
 // wird danach über stopPlayback() geordnet an Spotify gesendet.
 function updateStoppedState(){
-  clearTimeout(game.tm);if(player)player.pause().catch(()=>{});
+  clearTimeout(game.tm);
   freezeRing();$('#vinyl').classList.remove('spin');
   game.playing=false;game.remain=0;$('#toggle').textContent='Nochmal hören';
 }
@@ -260,6 +264,7 @@ function answer(ok,submittedAnswer='Übersprungen'){
   $('#cpts').style.color=ok?'var(--ac)':'var(--bad)';
   $('#score').textContent=game.score+' Punkte';
   $('#next').textContent=game.i+1>=game.order.length?'Ergebnis ansehen':'Nächster Song';
+  $('#transport').hidden=true;
   // Der letzte Song darf beim Öffnen der Ergebnisansicht nicht starten.
   if(game.i+1<game.order.length)playRevealTrack(t);
 }
