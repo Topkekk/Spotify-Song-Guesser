@@ -263,9 +263,13 @@ function suggest(){
     const li=document.createElement('li');li.textContent=label(t);li.setAttribute('role','option');
     li.onpointerdown=e=>{
       e.stopPropagation();
-      ignoreActionClickUntil=Date.now()+500;
+      ignoreActionClickUntil=Date.now()+1500;
     };
-    li.onclick=e=>{e.stopPropagation();$('#ans').value=label(t);box.hidden=true};
+    li.ontouchstart=e=>{
+      e.stopPropagation();
+      ignoreActionClickUntil=Date.now()+1500;
+    };
+    li.onclick=e=>{e.stopPropagation();$('#ans').value=label(t)};
     box.appendChild(li);
   });
   box.hidden=!hits.length;
@@ -274,15 +278,23 @@ function suggest(){
 /* ---------- Start ---------- */
 $('#login').onclick=login;
 $('#start').onclick=start;
-$('#send').onclick=()=>{if(Date.now()<ignoreActionClickUntil)return;submit()};
+$('#send').onclick=e=>{if(Date.now()<ignoreActionClickUntil){e.preventDefault();e.stopPropagation();return}submit()};
 $('#ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('#ans').oninput=suggest;
-document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('.ac'))$('#sug').hidden=true;
-},true);
+$('#sug').onpointerdown=e=>{
+ e.stopPropagation();
+ ignoreActionClickUntil=Date.now()+1500;
+};
+$('#sug').ontouchstart=e=>{
+ e.stopPropagation();
+ ignoreActionClickUntil=Date.now()+1500;
+};
 $('#toggle').onclick=toggle;
 $('#vol').oninput=e=>{LS.set('vol',e.target.value);if(player)player.setVolume(e.target.value/100)};
-$('#skip').onclick=()=>{if(Date.now()<ignoreActionClickUntil)return;answer(false,'Übersprungen')};
+$('#skip').onclick=e=>{
+  if(Date.now()<ignoreActionClickUntil){e.preventDefault();e.stopPropagation();return}
+  answer(false,'Übersprungen');
+};
 $('#next').onclick=next;
 $('#again').onclick=home;
 $('#logout').onclick=logout;
