@@ -1,4 +1,4 @@
-// Client-ID der App aus dem Spotify Developer Dashboard (kein Geheimnis, nicht das Client Secret).
+// Client-ID der App aus dem Spotify Developer Dashboard.
 const CLIENT_ID='35c6431b5c904c9aa57aa1507cd906c8';
 
 const $=s=>document.querySelector(s);
@@ -7,6 +7,8 @@ const REDIRECT=location.origin+location.pathname;
 const SCOPES='streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-library-read user-modify-playback-state user-read-playback-state';
 const MULT={5:1.5,10:1.2,20:1};
 const MIN_POINTS=100;
+// Alle Spotify-Befehle laufen über dieselbe Kette. Dadurch kann ein später
+// gestarteter Song nicht von einer älteren Play-Anfrage überschrieben werden.
 let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={},playbackQueue=Promise.resolve(),playbackGeneration=0;
 function setSuggestionsVisible(visible){
   const box=$('#sug');
@@ -127,6 +129,7 @@ async function start(){
   }catch(e){err(e.message)}
   btn.disabled=false;btn.textContent='Spiel starten';
 }
+// Setzt den aktuellen Song zurück und startet anschließend den Ausschnitt.
 function round(){
   const t=game.t=game.order[game.i];
   const len=game.clip*1000;
@@ -164,11 +167,14 @@ async function playClip(){
   game.tm=setTimeout(stop,len);
 }
 function freezeRing(){const r=$('#ring'),cur=getComputedStyle(r).strokeDashoffset;r.style.transition='none';r.style.strokeDashoffset=cur}
+// Aktualisiert nur die Oberfläche sofort; der echte Spotify-Pause-Befehl
+// wird danach über stopPlayback() geordnet an Spotify gesendet.
 function updateStoppedState(){
   clearTimeout(game.tm);if(player)player.pause().catch(()=>{});
   freezeRing();$('#vinyl').classList.remove('spin');
   game.playing=false;game.remain=0;$('#toggle').textContent='Nochmal hören';
 }
+// Veraltete Wiedergabeoperationen werden durch die Generation ungültig.
 function queuePlayback(operation){
   const next=playbackQueue.then(operation);
   playbackQueue=next.catch(()=>{});
@@ -235,9 +241,11 @@ function answer(ok,submittedAnswer='Übersprungen'){
   $('#cpts').style.color=ok?'var(--ac)':'var(--bad)';
   $('#score').textContent=game.score+' Punkte';
   $('#next').textContent=game.i+1>=game.order.length?'Ergebnis ansehen':'Nächster Song';
-  playRevealTrack(t);
+  // Der letzte Song darf beim Öffnen der Ergebnisansicht nicht starten.
+  if(game.i+1<game.order.length)playRevealTrack(t);
 }
 async function next(){
+  // Vor dem Wechsel wird auch ein bereits angeforderter Reveal-Song beendet.
   await stopPlayback();
   game.i++;game.retry=0;
   if(game.i<game.order.length)return round();
@@ -251,12 +259,17 @@ async function next(){
   game.results.forEach(result=>{
     const item=document.createElement('li');
     item.className=result.ok?'result ok':'result bad';
+    const info=document.createElement('div');
+    info.className='result-info';
     const title=document.createElement('strong');
     title.textContent=result.title;
     const artist=document.createElement('span');
     artist.textContent=result.artist;
     const answer=document.createElement('span');
     answer.textContent=`Deine Antwort: ${result.answer}`;
+    info.append(title,artist,answer);
+    const actions=document.createElement('div');
+    actions.className='result-actions';
     const status=document.createElement('b');
     status.textContent=result.ok?'Richtig':'Falsch';
     const play=document.createElement('button');
@@ -264,7 +277,8 @@ async function next(){
     play.type='button';
     play.textContent='▶ Abspielen';
     play.onclick=()=>playResult(result.uri);
-    item.append(title,artist,answer,status,play);
+    actions.append(status,play);
+    item.append(info,actions);
     results.appendChild(item);
   });
   LS.set('best',best);show('end');
