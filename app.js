@@ -9,6 +9,12 @@ const MULT={5:1.5,10:1.2,20:1};
 const MIN_POINTS=100;
 let hasLib=false,token=null,player=null,deviceId=null,pool=[],sel=new Set(),game={};
 let ignoreActionClickUntil=0;
+function setSuggestionsVisible(visible){
+  const box=$('#sug');
+  box.hidden=!visible;
+  $('#send').disabled=visible;
+  $('#skip').disabled=visible;
+}
 
 const show=id=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
 const err=m=>{const e=$('#err');e.textContent=m;e.style.display='block';clearTimeout(err.t);err.t=setTimeout(()=>e.style.display='none',6000)};
@@ -128,7 +134,7 @@ function round(){
   game.t0=0;game.tries=0;
   show('play');
   $('#prog').textContent=`Song ${game.i+1} von ${game.order.length}`;$('#score').textContent=game.score+' Punkte';
-  $('#reveal').hidden=true;$('#guess').hidden=false;$('#msg').textContent='';$('#ans').value='';$('#sug').hidden=true;
+  $('#reveal').hidden=true;$('#guess').hidden=false;$('#msg').textContent='';$('#ans').value='';setSuggestionsVisible(false);
   const mc=game.mode==='mc';$('#typeBox').hidden=mc;$('#mcBox').hidden=!mc;
   if(mc){
     const box=$('#mcBox');box.innerHTML='';
@@ -181,7 +187,7 @@ async function toggle(){
   }else playClip();
 }
 function submit(){
-  $('#sug').hidden=true;
+  setSuggestionsVisible(false);
   const v=$('#ans').value.trim();if(!v)return;
   const t=game.t,hit=pool.find(x=>label(x)===v);
   const ok=hit?hit.id===t.id:norm(v)===norm(t.name);
@@ -269,10 +275,10 @@ function suggest(){
       e.stopPropagation();
       ignoreActionClickUntil=Date.now()+1500;
     };
-    li.onclick=e=>{e.stopPropagation();$('#ans').value=label(t)};
+    li.onclick=e=>{e.stopPropagation();$('#ans').value=label(t);setSuggestionsVisible(false)};
     box.appendChild(li);
   });
-  box.hidden=!hits.length;
+  setSuggestionsVisible(!!hits.length);
 }
 
 /* ---------- Start ---------- */
